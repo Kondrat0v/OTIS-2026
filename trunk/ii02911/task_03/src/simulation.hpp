@@ -4,8 +4,8 @@
  */
 #pragma once
 
-#include <memory>
 #include <string>
+#include <vector>
 #include "Model.h"
 #include "pid_controller.hpp"
 
@@ -33,11 +33,15 @@ struct SimulationRow {
 };
 
 struct SimulationResult {
-    std::unique_ptr<SimulationRow[]> rows;
-    int count;
+    std::vector<SimulationRow> rows;
     bool reachedTolerance;
 };
 
+/**
+ * @brief Выполняет моделирование выбранной модели из task_01.
+ *
+ * Модель не копируется и не переписывается: вызывается её calculateNext().
+ */
 class Simulation {
 public:
     static SimulationResult run(
