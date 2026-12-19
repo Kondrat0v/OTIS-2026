@@ -4,56 +4,53 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <memory>
 
 SimulationResult Simulation::run(
     const Model& model,
     PIDController& controller,
     const SimulationSettings& settings) {
 
-    SimulationResult result{nullptr, 0, false};
+    SimulationResult result{{}, false};
 
-    if (settings.maxSteps <= 0 ||
-        !std::isfinite(settings.dt) ||
-        settings.dt <= 0.0) {
+    if (settings.maxSteps <= 0 || settings.dt <= 0.0) {
         return result;
     }
 
-    result.rows = std::make_unique<SimulationRow[]>(settings.maxSteps);
+    result.rows.reserve(static_cast<std::size_t>(settings.maxSteps));
 
     double y = settings.initialY;
     double yPrev = settings.initialY;
     double yPrev2 = settings.initialY;
+    bool stopRequested = false;
 
-    for (int k = 0; k < settings.maxSteps; ++k) {
+    for (int k = 0; k < settings.maxSteps && !stopRequested; ++k) {
         const double u = controller.update(settings.setpoint, y);
-
         const double nextY = model.calculateNext(
             y, yPrev, yPrev2, u, settings.dt);
 
         if (!std::isfinite(nextY)) {
-            break;
-        }
+            stopRequested = true;
+        } else {
+            const double error = settings.setpoint - nextY;
 
-        const double error = settings.setpoint - nextY;
+            result.rows.push_back({
+                k + 1,
+                (k + 1) * settings.dt,
+                settings.setpoint,
+                u,
+                nextY,
+                error
+            });
 
-        result.rows[result.count++] = {
-            k + 1,
-            (k + 1) * settings.dt,
-            settings.setpoint,
-            u,
-            nextY,
-            error
-        };
+            yPrev2 = yPrev;
+            yPrev = y;
+            y = nextY;
 
-        yPrev2 = yPrev;
-        yPrev = y;
-        y = nextY;
-
-        if (settings.stopMode == StopMode::ByTolerance &&
-            std::abs(error) <= settings.tolerance) {
-            result.reachedTolerance = true;
-            break;
+            if (settings.stopMode == StopMode::ByTolerance &&
+                std::abs(error) <= settings.tolerance) {
+                result.reachedTolerance = true;
+                stopRequested = true;
+            }
         }
     }
 
@@ -61,8 +58,7 @@ SimulationResult Simulation::run(
 }
 
 void Simulation::release(SimulationResult& result) {
-    result.rows.reset();
-    result.count = 0;
+    result.rows.clear();
     result.reachedTolerance = false;
 }
 
@@ -79,9 +75,7 @@ bool Simulation::saveCsv(
     file << "step,time,setpoint,input,output,error\n";
     file << std::fixed << std::setprecision(8);
 
-    for (int i = 0; i < result.count; ++i) {
-        const auto& r = result.rows[i];
-
+    for (const auto& r : result.rows) {
         file << r.step << ','
              << r.time << ','
              << r.setpoint << ','
@@ -90,7 +84,7 @@ bool Simulation::saveCsv(
              << r.error << '\n';
     }
 
-    return file.good();
+    return true;
 }
 
 void Simulation::printTable(const SimulationResult& result) {
@@ -108,9 +102,7 @@ void Simulation::printTable(const SimulationResult& result) {
 
     std::cout << std::scientific << std::setprecision(5);
 
-    for (int i = 0; i < result.count; ++i) {
-        const auto& r = result.rows[i];
-
+    for (const auto& r : result.rows) {
         std::cout << "|"
                   << std::right
                   << std::setw(6) << r.step << "|"
@@ -122,7 +114,7 @@ void Simulation::printTable(const SimulationResult& result) {
     }
 
     std::cout << line << '\n';
-    std::cout << "Всего рассчитано шагов: " << result.count << '\n';
+    std::cout << "Всего рассчитано шагов: " << result.rows.size() << '\n';
 
     std::cout << std::defaultfloat;
 }
