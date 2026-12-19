@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include <string>
@@ -14,6 +15,7 @@ public:
 protected:
     virtual double computeNext(double u, double dt) const = 0;
 
+private:
     double y_{0.0};
     double yPrev_{0.0};
     double yPrev2_{0.0};
@@ -22,31 +24,42 @@ protected:
 class PlantModel1_9 final : public ControlledPlant {
 public:
     PlantModel1_9(double a1, double a2, double a3, double b1) noexcept;
-    std::string name() const override { return "Model 1.9 (Variant 30)"; }
+    std::string name() const override {
+        return "Model 1.9 (Variant 30)";
+    }
 
 protected:
     double computeNext(double u, double dt) const override;
 
 private:
-    double a1_, a2_, a3_, b1_;
+    double a1_;
+    double a2_;
+    double a3_;
+    double b1_;
 };
 
 class PlantModel2_6 final : public ControlledPlant {
 public:
     PlantModel2_6(double a1, double a2, double b) noexcept;
-    std::string name() const override { return "Model 2.6 (Variant 30)"; }
+    std::string name() const override {
+        return "Model 2.6 (Variant 30)";
+    }
 
 protected:
     double computeNext(double u, double dt) const override;
 
 private:
-    double a1_, a2_, b_;
+    double a1_;
+    double a2_;
+    double b_;
 };
 
 class PlantModel3_9 final : public ControlledPlant {
 public:
     explicit PlantModel3_9(double b) noexcept;
-    std::string name() const override { return "Model 3.9 (Variant 30)"; }
+    std::string name() const override {
+        return "Model 3.9 (Variant 30)";
+    }
 
 protected:
     double computeNext(double u, double dt) const override;
