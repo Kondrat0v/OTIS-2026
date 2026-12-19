@@ -3,6 +3,7 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <string>
 
 #ifdef _WIN32
@@ -15,38 +16,44 @@
 #include "Model3_9.h"
 #include "simulation.hpp"
 
-static double readDouble(const char* prompt, double defaultValue) {
+double readDouble(const char* prompt, double defaultValue) {
     double value;
-    std::cout << prompt << " [" << defaultValue << "]: ";
 
-    if (!(std::cin >> value) || !std::isfinite(value)) {
+    while (true) {
+        std::cout << prompt << " [" << defaultValue << "]: ";
+
+        if (std::cin >> value && std::isfinite(value)) {
+            return value;
+        }
+
+        std::cout << "Некорректное значение. Повторите ввод.\n";
         std::cin.clear();
         std::cin.ignore(
             (std::numeric_limits<std::streamsize>::max)(), '\n');
-        return defaultValue;
     }
-
-    return value;
 }
 
-static int readInt(const char* prompt, int defaultValue,
-                   int minValue, int maxValue) {
+int readInt(const char* prompt, int minValue, int maxValue,
+            int defaultValue) {
     int value;
-    std::cout << prompt << " [" << defaultValue << "]: ";
 
-    if (!(std::cin >> value) ||
-        value < minValue || value > maxValue) {
+    while (true) {
+        std::cout << prompt << " [" << defaultValue << "]: ";
+
+        if (std::cin >> value && value >= minValue && value <= maxValue) {
+            return value;
+        }
+
+        std::cout << "Введите целое число от "
+                  << minValue << " до " << maxValue << ".\n";
+
         std::cin.clear();
         std::cin.ignore(
             (std::numeric_limits<std::streamsize>::max)(), '\n');
-        return defaultValue;
     }
-
-    return value;
 }
 
 int main() {
-
 #ifdef _WIN32
     SetConsoleCP(CP_UTF8);
     SetConsoleOutputCP(CP_UTF8);
@@ -63,15 +70,17 @@ int main() {
     }
 #endif
 
-    std::cout << "Лабораторная работа №3\n";
-    std::cout << "Вариант 30\n\n";
+    std::cout << "============================================\n";
+    std::cout << "          ЛАБОРАТОРНАЯ РАБОТА №3\n";
+    std::cout << "                 ВАРИАНТ 30\n";
+    std::cout << "============================================\n\n";
 
     std::cout << "Выберите модель:\n";
     std::cout << "1. Модель 1.9\n";
     std::cout << "2. Модель 2.6\n";
     std::cout << "3. Модель 3.9\n\n";
 
-    int choice = readInt("Ваш выбор", 1, 1, 3);
+    int choice = readInt("Ваш выбор", 1, 3, 1);
 
     std::unique_ptr<Model> model;
     std::string csvFile;
@@ -85,8 +94,7 @@ int main() {
         double a3 = readDouble("a3", 0.1);
         double b1 = readDouble("b1", 1.0);
 
-        model = std::make_unique<Model1_9>(
-            a1, a2, a3, b1);
+        model = std::make_unique<Model1_9>(a1, a2, a3, b1);
 
         csvFile = "results_model_1_9.csv";
         graphFile = "plot_model_1_9.png";
@@ -98,8 +106,7 @@ int main() {
         double a2 = readDouble("a2", 0.2);
         double b = readDouble("b", 0.8);
 
-        model = std::make_unique<Model2_6>(
-            a1, a2, b);
+        model = std::make_unique<Model2_6>(a1, a2, b);
 
         csvFile = "results_model_2_6.csv";
         graphFile = "plot_model_2_6.png";
@@ -125,6 +132,7 @@ int main() {
     };
 
     if (gains.dt <= 0.0) {
+        std::cout << "Шаг dt должен быть положительным. Используется 0.1.\n";
         gains.dt = 0.1;
     }
 
@@ -132,34 +140,47 @@ int main() {
     double uMax = readDouble("Максимум управления", 2.0);
 
     if (uMin > uMax) {
-        std::swap(uMin, uMax);
+        double temp = uMin;
+        uMin = uMax;
+        uMax = temp;
     }
 
     ActuatorLimits limits{
         uMin,
         uMax,
-        readInt("Anti-Windup (1 - да, 0 - нет)", 1, 0, 1) == 1
+        readInt("Anti-Windup (1 - да, 0 - нет)", 0, 1, 1) == 1
     };
 
-    SimulationSettings settings;
+    SimulationSettings settings{};
 
-    settings.stopMode = static_cast<StopMode>(
-        readInt("Режим: 1 - фиксированные шаги, 2 - по точности",
-                1, 1, 2));
+    std::cout << "\nВыберите режим моделирования:\n";
+    std::cout << "1. Фиксированное количество шагов\n";
+    std::cout << "2. До достижения заданной точности\n\n";
 
-    settings.maxSteps =
-        readInt("Количество шагов", 100, 1, 100000);
+    int mode = readInt("Ваш выбор", 1, 2, 1);
 
-    settings.tolerance =
-        readDouble("Допустимая ошибка", 0.01);
+    if (mode == 1) {
+        settings.stopMode = StopMode::FixedSteps;
+        settings.maxSteps = readInt(
+            "Введите количество шагов", 1, 100000, 100);
+    }
+    else {
+        settings.stopMode = StopMode::ByTolerance;
+        settings.tolerance = readDouble(
+            "Введите допустимую ошибку", 0.01);
 
-    settings.setpoint =
-        readDouble("Заданное значение", 1.0);
+        while (settings.tolerance <= 0.0) {
+            std::cout << "Ошибка должна быть больше нуля.\n";
+            settings.tolerance = readDouble(
+                "Введите допустимую ошибку", 0.01);
+        }
 
+        settings.maxSteps = 100000;
+    }
+
+    settings.setpoint = readDouble("Заданное значение", 1.0);
     settings.dt = gains.dt;
-
-    settings.initialY =
-        readDouble("Начальное значение y0", 0.0);
+    settings.initialY = readDouble("Начальное значение y0", 0.0);
 
     PIDController controller(gains, limits);
 
@@ -168,11 +189,32 @@ int main() {
 
     std::cout << "\nМодель: " << model->getName() << '\n';
 
+    if (mode == 1) {
+        std::cout << "Режим: фиксированное количество шагов\n";
+        std::cout << "Количество шагов: " << settings.maxSteps << '\n';
+    }
+    else {
+        std::cout << "Режим: остановка по точности\n";
+        std::cout << "Допустимая ошибка: "
+                  << settings.tolerance << '\n';
+
+        if (result.reachedTolerance) {
+            std::cout << "Точность достигнута.\n";
+        }
+        else {
+            std::cout << "Допустимая точность не достигнута "
+                         "за предельное количество шагов.\n";
+        }
+    }
+
     Simulation::printTable(result);
 
     if (Simulation::saveCsv(result, csvFile)) {
         std::cout << "\nРезультаты сохранены: "
                   << csvFile << '\n';
+    }
+    else {
+        std::cout << "\nНе удалось сохранить CSV-файл.\n";
     }
 
     Simulation::release(result);
