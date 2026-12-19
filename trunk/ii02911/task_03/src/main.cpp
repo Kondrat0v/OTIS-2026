@@ -1,4 +1,3 @@
-
 #include <cstdlib>
 #include <cmath>
 #include <iostream>
@@ -86,7 +85,7 @@ int main() {
     std::unique_ptr<Model> model;
     std::string csvFile;
     std::string graphFile;
-    const char* modelName = "";
+    const char* modelName = nullptr;
 
     if (choice == 1) {
         std::cout << "\nПараметры модели 1.9:\n";
@@ -226,11 +225,13 @@ int main() {
 
     std::cout << "\nПостроение графика...\n";
 
+    int plotResult = 0;
+
 #ifdef _WIN32
     std::string command =
         "python plot_results.py " + csvFile + " " + graphFile;
 
-    int plotResult = std::system(command.c_str());
+    plotResult = std::system(command.c_str());
 
     if (plotResult != 0) {
         command = "py -3 plot_results.py " +
@@ -241,7 +242,7 @@ int main() {
     std::string command =
         "python3 plot_results.py " + csvFile + " " + graphFile;
 
-    int plotResult = std::system(command.c_str());
+    plotResult = std::system(command.c_str());
 #endif
 
     if (plotResult != 0) {
