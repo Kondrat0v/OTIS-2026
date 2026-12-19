@@ -40,7 +40,8 @@ int readInt(const char* prompt, int minValue, int maxValue,
     while (true) {
         std::cout << prompt << " [" << defaultValue << "]: ";
 
-        if (std::cin >> value && value >= minValue && value <= maxValue) {
+        if (std::cin >> value &&
+            value >= minValue && value <= maxValue) {
             return value;
         }
 
@@ -85,6 +86,7 @@ int main() {
     std::unique_ptr<Model> model;
     std::string csvFile;
     std::string graphFile;
+    const char* modelName = "";
 
     if (choice == 1) {
         std::cout << "\nПараметры модели 1.9:\n";
@@ -96,6 +98,7 @@ int main() {
 
         model = std::make_unique<Model1_9>(a1, a2, a3, b1);
 
+        modelName = "Model 1.9 - Three-Step Moving Average State Model";
         csvFile = "results_model_1_9.csv";
         graphFile = "plot_model_1_9.png";
     }
@@ -108,6 +111,7 @@ int main() {
 
         model = std::make_unique<Model2_6>(a1, a2, b);
 
+        modelName = "Model 2.6";
         csvFile = "results_model_2_6.csv";
         graphFile = "plot_model_2_6.png";
     }
@@ -118,6 +122,7 @@ int main() {
 
         model = std::make_unique<Model3_9>(b);
 
+        modelName = "Model 3.9";
         csvFile = "results_model_3_9.csv";
         graphFile = "plot_model_3_9.png";
     }
@@ -187,7 +192,7 @@ int main() {
     SimulationResult result =
         Simulation::run(*model, controller, settings);
 
-    std::cout << "\nМодель: " << model->getName() << '\n';
+    std::cout << "\nМодель: " << modelName << '\n';
 
     if (mode == 1) {
         std::cout << "Режим: фиксированное количество шагов\n";
