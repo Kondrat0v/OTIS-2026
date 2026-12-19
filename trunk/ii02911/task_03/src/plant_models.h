@@ -13,6 +13,8 @@ public:
         return y_;
     }
 
+    virtual std::string name() const = 0;
+
 protected:
     virtual double computeNext(double u, double dt) const = 0;
 
