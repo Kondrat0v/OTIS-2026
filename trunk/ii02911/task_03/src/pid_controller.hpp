@@ -1,3 +1,4 @@
+
 /**
  * @file pid_controller.hpp
  * @brief Дискретный ПИД-регулятор с ограничением управления и Anti-Windup.
@@ -30,9 +31,10 @@ class PIDController {
 private:
     PIDGains gains_;
     ActuatorLimits limits_;
-    double previousOutput_;
-    double previousError_;
-    double previousPreviousError_;
+
+    double previousOutput_{0.0};
+    double previousError_{0.0};
+    double previousPreviousError_{0.0};
 
 public:
     PIDController(const PIDGains& gains, const ActuatorLimits& limits);
