@@ -1,10 +1,10 @@
-
 #include "simulation.hpp"
 
 #include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 
 SimulationResult Simulation::run(
     const Model& model,
@@ -13,11 +13,13 @@ SimulationResult Simulation::run(
 
     SimulationResult result{nullptr, 0, false};
 
-    if (settings.maxSteps <= 0 || settings.dt <= 0.0) {
+    if (settings.maxSteps <= 0 ||
+        !std::isfinite(settings.dt) ||
+        settings.dt <= 0.0) {
         return result;
     }
 
-    result.rows = new SimulationRow[settings.maxSteps];
+    result.rows = std::make_unique<SimulationRow[]>(settings.maxSteps);
 
     double y = settings.initialY;
     double yPrev = settings.initialY;
@@ -25,6 +27,7 @@ SimulationResult Simulation::run(
 
     for (int k = 0; k < settings.maxSteps; ++k) {
         const double u = controller.update(settings.setpoint, y);
+
         const double nextY = model.calculateNext(
             y, yPrev, yPrev2, u, settings.dt);
 
@@ -58,8 +61,7 @@ SimulationResult Simulation::run(
 }
 
 void Simulation::release(SimulationResult& result) {
-    delete[] result.rows;
-    result.rows = nullptr;
+    result.rows.reset();
     result.count = 0;
     result.reachedTolerance = false;
 }
@@ -88,12 +90,8 @@ bool Simulation::saveCsv(
              << r.error << '\n';
     }
 
-    return true;
+    return file.good();
 }
-
-
-
-
 
 void Simulation::printTable(const SimulationResult& result) {
     const char* line =
